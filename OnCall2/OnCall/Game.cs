@@ -56,14 +56,10 @@ namespace OnCall
                     newHour = false;
                 }
 
-                
-                List<Ticket> sorted = tickets
-                    .Where(t => t != intern.Current)
-                    .OrderBy(t => t.Deadline)
-                    .ThenByDescending(t => t.Priority)
-                    .ToList();
 
-                
+                List<Ticket> sorted = TicketRules.SortByDeadline(
+    tickets.Where(t => t != intern.Current).ToList());
+
                 List<Ticket> candidates = sorted.Where(t => intern.CanTake(t)).ToList();
 
                
