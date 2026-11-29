@@ -103,5 +103,44 @@ namespace OnCall.Tests
             Assert.AreEqual(1, stats.Expired[1]);
         }
 
+        [TestMethod]
+        public void PassHour_TwoHoursPassed_InternWorksOneHour()
+        {
+            Intern intern = new Intern();
+            Ticket ticket = new Ticket("Új egér kell", 0, 2, 16, 1, 1);
+            intern.Give(ticket);
+
+            bool first = intern.PassHour();    
+            bool second = intern.PassHour();   
+
+            Assert.IsTrue(!first);
+            Assert.IsTrue(second);
+            Assert.AreEqual(1, ticket.RemainingWork);
+        }
+
+        [TestMethod]
+        public void PassHour_OneHourTicket_ClosesAndInternBecomesFree()
+        {
+            Intern intern = new Intern();
+            Ticket ticket = new Ticket("Új egér kell", 0, 1, 16, 1, 1);
+            intern.Give(ticket);
+
+            intern.PassHour();
+            intern.PassHour();
+
+            Assert.IsTrue(ticket.IsClosed);
+            Assert.IsTrue(intern.Current == null);
+        }
+
+        [TestMethod]
+        public void CanTake_HighTicket_IsFalse()
+        {
+            Intern intern = new Intern();
+            Ticket ticket = new Ticket("Nem működik a VPN", 2, 2, 4, 4, 4);
+
+            Assert.IsTrue(!intern.CanTake(ticket));
+        }
+
+
     }
 }

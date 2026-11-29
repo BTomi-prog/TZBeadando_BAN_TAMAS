@@ -48,19 +48,47 @@ namespace OnCall
         }
 
         
-        public int ShowMenu(List<Ticket> sortedTickets, int now)
+        public int ShowMenu(List<Ticket> sortedTickets, int now, Ticket internTicket, bool canHandOver)
         {
+            if (internTicket != null)
+            {
+                Console.WriteLine("Gyakornoknál: " + FormatTicket(internTicket, now));
+            }
+
             for (int i = 0; i < sortedTickets.Count; i++)
             {
-                Ticket t = sortedTickets[i];
-                string prio = "[" + t.PriorityName() + "]";
-                Console.WriteLine((i + 1) + ") " + prio.PadRight(11) + " " + t.Title.PadRight(32) + " " +
-                                  t.RemainingWork + " óra munka, határidő " + GameTime.FormatDeadline(t.Deadline, now));
+                Console.WriteLine((i + 1) + ") " + FormatTicket(sortedTickets[i], now));
             }
             Console.WriteLine((sortedTickets.Count + 1) + ") Kávészünet");
             Console.WriteLine((sortedTickets.Count + 2) + ") Kilépés");
 
-            return ReadNumber(1, sortedTickets.Count + 2);
+            int max = sortedTickets.Count + 2;
+            if (canHandOver)
+            {
+                Console.WriteLine((sortedTickets.Count + 3) + ") Jegy átadása a gyakornoknak");
+                max = sortedTickets.Count + 3;
+            }
+
+            return ReadNumber(1, max);
+        }
+
+        
+        public int AskInternTicket(List<Ticket> candidates, int now)
+        {
+            Console.WriteLine("Melyik jegyet adod át a gyakornoknak?");
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                Console.WriteLine((i + 1) + ") " + FormatTicket(candidates[i], now));
+            }
+            Console.WriteLine((candidates.Count + 1) + ") Mégse");
+
+            return ReadNumber(1, candidates.Count + 1);
+        }
+
+        public void ShowNewTicket(Ticket ticket)
+        {
+            Console.WriteLine();
+            Console.WriteLine("Új jegy: [" + ticket.PriorityName() + "] " + ticket.Title);
         }
 
         public void ShowMessage(string text)
@@ -82,10 +110,12 @@ namespace OnCall
             }
         }
 
-        public void ShowNewTicket(Ticket ticket)
+        
+        private string FormatTicket(Ticket t, int now)
         {
-            Console.WriteLine();
-            Console.WriteLine("Új jegy: [" + ticket.PriorityName() + "] " + ticket.Title);
+            string prio = "[" + t.PriorityName() + "]";
+            return prio.PadRight(11) + " " + t.Title.PadRight(32) + " " +
+                   t.RemainingWork + " óra munka, határidő " + GameTime.FormatDeadline(t.Deadline, now);
         }
     }
 }

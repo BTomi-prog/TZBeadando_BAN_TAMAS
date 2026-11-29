@@ -17,31 +17,42 @@ namespace OnCall
             ConsoleUI ui = new ConsoleUI();
             Admin admin = new Admin(ui.ReadName());
             GameStats stats = new GameStats();
+            Intern intern = new Intern();
             Random random = new Random();
             List<Ticket> tickets = new List<Ticket>();
             int time = 0;   
             bool running = true;
             bool quit = false;
             bool fired = false;
+            bool newHour = true;   
 
             while (running && time < GameTime.WeekEnd)
             {
                 
-                Ticket newTicket = TicketFactory.TrySpawn(time, random);
-                if (newTicket != null)
+                if (newHour)
                 {
-                    tickets.Add(newTicket);
-                    ui.ShowNewTicket(newTicket);
+                    Ticket newTicket = TicketFactory.TrySpawn(time, random);
+                    if (newTicket != null)
+                    {
+                        tickets.Add(newTicket);
+                        ui.ShowNewTicket(newTicket);
+                    }
+                    newHour = false;
                 }
 
                 
                 List<Ticket> sorted = tickets
+                    .Where(t => t != intern.Current)
                     .OrderBy(t => t.Deadline)
                     .ThenByDescending(t => t.Priority)
                     .ToList();
 
+                
+                List<Ticket> candidates = sorted.Where(t => intern.CanTake(t)).ToList();
+                bool canHandOver = candidates.Count > 0;
+
                 ui.ShowStatus(admin, time, tickets.Count);
-                int choice = ui.ShowMenu(sorted, time);
+                int choice = ui.ShowMenu(sorted, time, intern.Current, canHandOver);
 
                 bool hourPassed = false;
 
@@ -53,9 +64,20 @@ namespace OnCall
                 }
                 else if (choice == sorted.Count + 1)
                 {
-                    
+                   
                     ui.ShowMessage(Texts.CoffeeTexts[random.Next(Texts.CoffeeTexts.Length)]);
                     hourPassed = true;
+                }
+                else if (choice == sorted.Count + 3)
+                {
+                    
+                    int pick = ui.AskInternTicket(candidates, time);
+                    if (pick <= candidates.Count)
+                    {
+                        Ticket given = candidates[pick - 1];
+                        intern.Give(given);
+                        ui.ShowMessage("Átadtad a gyakornoknak: " + given.Title);
+                    }
                 }
                 else
                 {
@@ -82,6 +104,24 @@ namespace OnCall
                 if (hourPassed)
                 {
                     
+                    Ticket internTicket = intern.Current;
+                    if (intern.PassHour())
+                    {
+                        if (internTicket.IsClosed)
+                        {
+                            admin.ChangeSatisfaction(internTicket.Reward);
+                            stats.RecordClosed(internTicket);
+                            tickets.Remove(internTicket);
+                            ui.ShowMessage(Texts.InternDone + " +" + internTicket.Reward + " elégedettség");
+                        }
+                        else
+                        {
+                            ui.ShowMessage(Texts.InternTexts[random.Next(Texts.InternTexts.Length)] +
+                                           " Még " + internTicket.RemainingWork + " óra munka van vele.");
+                        }
+                    }
+
+                    
                     stats.RecordExpired(tickets, time);
 
                     int penalty = DeadlineRules.CalculatePenalty(tickets, time);
@@ -100,6 +140,7 @@ namespace OnCall
                     }
 
                     time++;
+                    newHour = true;
                 }
             }
 
