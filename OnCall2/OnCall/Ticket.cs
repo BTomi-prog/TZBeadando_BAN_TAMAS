@@ -14,13 +14,22 @@ namespace OnCall
         public int Deadline { get; }      
         public int Reward { get; }
         public int Penalty { get; }
-
         public bool ExpiredCounted { get; set; }
 
+      
+        public Server Server { get; set; }
+        public int ServerBoost { get; set; }
+        public bool IsMaintenance { get; set; }
 
+        
         public bool IsClosed
         {
             get { return RemainingWork <= 0; }
+        }
+
+        public bool HasDeadline
+        {
+            get { return Deadline != int.MaxValue; }
         }
 
         public Ticket(string title, int priority, int remainingWork, int deadline, int reward, int penalty)
@@ -43,6 +52,7 @@ namespace OnCall
             RemainingWork = RemainingWork - 1;
         }
 
+        
         public bool IsOverdue(int time)
         {
             return Deadline <= time;
@@ -67,6 +77,10 @@ namespace OnCall
 
         public string PriorityName()
         {
+            if (IsMaintenance)
+            {
+                return "Karbantartás";
+            }
             return NameOf(Priority);
         }
     }

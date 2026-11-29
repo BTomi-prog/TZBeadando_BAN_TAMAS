@@ -18,7 +18,7 @@ namespace OnCall
        
         public bool CanTake(Ticket ticket)
         {
-            return Current == null && !ticket.IsClosed && ticket.Priority <= 1;
+            return Current == null && !ticket.IsClosed && ticket.Priority <= 1 && ticket.Server == null;
         }
 
         public void Give(Ticket ticket)

@@ -64,5 +64,21 @@ namespace OnCall
 
             return new Ticket(title, priority, work, deadline, Rewards[priority], Penalties[priority]);
         }
+
+        
+        public static Ticket CreateServerTicket(Server server, int openedAt, Random random)
+        {
+            int priority = 3;
+            string problem = Texts.ServerProblems[random.Next(Texts.ServerProblems.Length)];
+            string title = server.Name + " szerver: " + problem;
+
+            int work = random.Next(MinWork[priority], MaxWork[priority] + 1);
+            int deadline = openedAt + DeadlineHours[priority];
+
+            Ticket ticket = new Ticket(title, priority, work, deadline, Rewards[priority], Penalties[priority]);
+            ticket.Server = server;
+            ticket.ServerBoost = 20;
+            return ticket;
+        }
     }
 }

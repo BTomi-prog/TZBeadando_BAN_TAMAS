@@ -18,6 +18,7 @@ namespace OnCall
             Admin admin = new Admin(ui.ReadName());
             GameStats stats = new GameStats();
             Intern intern = new Intern();
+            List<Server> servers = ServerRules.CreateServers();  
             Random random = new Random();
             List<Ticket> tickets = new List<Ticket>();
             int time = 0;   
@@ -32,15 +33,26 @@ namespace OnCall
 
             while (running && time < GameTime.WeekEnd)
             {
-                
                 if (newHour)
                 {
+                   
+                    ServerRules.MorningDecay(servers, time);
+
+                    
                     Ticket newTicket = TicketFactory.TrySpawn(time, random);
                     if (newTicket != null)
                     {
                         tickets.Add(newTicket);
                         ui.ShowNewTicket(newTicket);
                     }
+
+                   
+                    foreach (Ticket incident in ServerRules.SpawnIncidents(servers, time, random))
+                    {
+                        tickets.Add(incident);
+                        ui.ShowNewTicket(incident);
+                    }
+
                     newHour = false;
                 }
 
@@ -53,10 +65,27 @@ namespace OnCall
 
                 
                 List<Ticket> candidates = sorted.Where(t => intern.CanTake(t)).ToList();
-                bool canHandOver = candidates.Count > 0;
+
+               
+                List<Server> maintainable = servers.Where(s => !s.UnderMaintenance).ToList();
+
+                
+                int nextNo = sorted.Count + 3;
+                int handoverNo = 0;
+                if (candidates.Count > 0)
+                {
+                    handoverNo = nextNo;
+                    nextNo++;
+                }
+                int maintenanceNo = 0;
+                if (maintainable.Count > 0)
+                {
+                    maintenanceNo = nextNo;
+                }
 
                 ui.ShowStatus(admin, time, tickets.Count);
-                int choice = ui.ShowMenu(sorted, time, intern.Current, canHandOver);
+                ui.ShowServers(servers);   
+                int choice = ui.ShowMenu(sorted, time, intern.Current, handoverNo, maintenanceNo);
 
                 bool hourPassed = false;
 
@@ -72,7 +101,7 @@ namespace OnCall
                     ui.ShowMessage(Texts.CoffeeTexts[random.Next(Texts.CoffeeTexts.Length)]);
                     hourPassed = true;
                 }
-                else if (choice == sorted.Count + 3)
+                else if (choice == handoverNo)
                 {
                     
                     int pick = ui.AskInternTicket(candidates, time);
@@ -83,6 +112,17 @@ namespace OnCall
                         ui.ShowMessage("Átadtad a gyakornoknak: " + given.Title);
                     }
                 }
+                else if (choice == maintenanceNo)
+                {
+                    
+                    int pick = ui.AskServer(maintainable);
+                    if (pick <= maintainable.Count)
+                    {
+                        Ticket maintenance = ServerRules.CreateMaintenance(maintainable[pick - 1]);
+                        tickets.Add(maintenance);
+                        ui.ShowMessage("Elindítottad a karbantartást: " + maintenance.Title);
+                    }
+                }
                 else
                 {
                     
@@ -91,16 +131,38 @@ namespace OnCall
 
                     if (ticket.IsClosed)
                     {
-                        admin.ChangeSatisfaction(ticket.Reward);
-                        stats.RecordClosed(ticket);
                         tickets.Remove(ticket);
-                        ui.ShowMessage(Texts.DoneTexts[random.Next(Texts.DoneTexts.Length)] +
-                                       " +" + ticket.Reward + " elégedettség");
+                        ServerRules.OnTicketClosed(ticket);  
+
+                        if (ticket.IsMaintenance)
+                        {
+                            
+                            ui.ShowMessage(Texts.MaintenanceTexts[random.Next(Texts.MaintenanceTexts.Length)] +
+                                           " A karbantartás kész: " + ticket.Server.Name + " szerver +" +
+                                           ticket.ServerBoost + " állapot.");
+                        }
+                        else
+                        {
+                            admin.ChangeSatisfaction(ticket.Reward);
+                            stats.RecordClosed(ticket);
+
+                            string extra = "";
+                            if (ticket.Server != null)
+                            {
+                                extra = " " + ticket.Server.Name + " szerver +" + ticket.ServerBoost + " állapot.";
+                            }
+                            ui.ShowMessage(Texts.DoneTexts[random.Next(Texts.DoneTexts.Length)] +
+                                           " +" + ticket.Reward + " elégedettség." + extra);
+                        }
                     }
                     else
                     {
-                        ui.ShowMessage(Texts.WorkTexts[random.Next(Texts.WorkTexts.Length)] +
-                                       " Még " + ticket.RemainingWork + " óra munka van vele.");
+                        string text = Texts.WorkTexts[random.Next(Texts.WorkTexts.Length)];
+                        if (ticket.IsMaintenance)
+                        {
+                            text = Texts.MaintenanceTexts[random.Next(Texts.MaintenanceTexts.Length)];
+                        }
+                        ui.ShowMessage(text + " Még " + ticket.RemainingWork + " óra munka van vele.");
                     }
                     hourPassed = true;
                 }
@@ -125,7 +187,7 @@ namespace OnCall
                         }
                     }
 
-                    
+                   
                     stats.RecordExpired(tickets, time);
 
                     int penalty = DeadlineRules.CalculatePenalty(tickets, time);
@@ -155,7 +217,7 @@ namespace OnCall
                                       dayChange, Period.ClosingText(dayChange));
                         day = new Period(stats, admin);
 
-                        
+                       
                         if (time == GameTime.WeekEnd)
                         {
                             int weekChange = week.SatisfactionChange(admin);

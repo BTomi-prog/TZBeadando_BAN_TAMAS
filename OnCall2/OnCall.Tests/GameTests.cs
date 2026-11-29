@@ -191,5 +191,73 @@ namespace OnCall.Tests
             Assert.AreEqual(Texts.BadDay, Period.ClosingText(-1));
         }
 
+        [TestMethod]
+        public void MorningDecay_WebServer_LosesEight()
+        {
+            Server web = new Server("Web", 60, 8);
+
+            web.MorningDecay();
+
+            Assert.AreEqual(52, web.Condition);
+        }
+
+        [TestMethod]
+        public void MorningDecay_Monday_NoDecay()
+        {
+            List<Server> servers = ServerRules.CreateServers();
+
+            ServerRules.MorningDecay(servers, 0);   
+
+            Assert.AreEqual(60, servers[0].Condition);
+        }
+
+        [TestMethod]
+        public void MorningDecay_Tuesday_AllServersDecay()
+        {
+            List<Server> servers = ServerRules.CreateServers();
+
+            ServerRules.MorningDecay(servers, 8);  
+
+            Assert.AreEqual(52, servers[0].Condition);   
+            Assert.AreEqual(38, servers[1].Condition);  
+            Assert.AreEqual(64, servers[2].Condition);   
+            Assert.AreEqual(45, servers[3].Condition);   
+        }
+
+        [TestMethod]
+        public void RollIncident_LowConditionAndLowRoll_OpensTicket()
+        {
+            Server file = new Server("Fájl", 25, 12);
+
+            Assert.IsTrue(file.RollIncident(10));
+        }
+
+        [TestMethod]
+        public void RollIncident_HealthyServer_NoTicket()
+        {
+            Server web = new Server("Web", 60, 8);
+
+            Assert.IsTrue(!web.RollIncident(0));
+        }
+
+        [TestMethod]
+        public void RollIncident_AlreadyHasIncident_NoSecondTicket()
+        {
+            Server file = new Server("Fájl", 25, 12);
+            file.HasIncident = true;
+
+            Assert.IsTrue(!file.RollIncident(0));
+        }
+
+        [TestMethod]
+        public void Improve_Maintenance_StopsAt100()
+        {
+            Server web = new Server("Web", 80, 8);
+
+            web.Improve(50);
+
+            Assert.AreEqual(100, web.Condition);
+        }
+
     }
 }
