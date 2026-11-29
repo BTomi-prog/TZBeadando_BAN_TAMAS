@@ -141,6 +141,55 @@ namespace OnCall.Tests
             Assert.IsTrue(!intern.CanTake(ticket));
         }
 
+        [TestMethod]
+        public void Period_TicketClosedAfterStart_CountedOnce()
+        {
+            GameStats stats = new GameStats();
+            Admin admin = new Admin("Teszt");
+            Period day = new Period(stats, admin);
+            Ticket ticket = new Ticket("Új egér kell", 0, 1, 16, 1, 1);
+
+            stats.RecordClosed(ticket);
+
+            Assert.AreEqual(1, day.Closed(stats));
+        }
+
+        [TestMethod]
+        public void Period_ClosedBeforeStart_NotCounted()
+        {
+            GameStats stats = new GameStats();
+            Admin admin = new Admin("Teszt");
+            Ticket ticket = new Ticket("Új egér kell", 0, 1, 16, 1, 1);
+            stats.RecordClosed(ticket);
+
+            Period day = new Period(stats, admin);   
+
+            Assert.AreEqual(0, day.Closed(stats));
+        }
+
+        [TestMethod]
+        public void Period_SatisfactionDrops_ChangeIsNegative()
+        {
+            GameStats stats = new GameStats();
+            Admin admin = new Admin("Teszt");
+            Period day = new Period(stats, admin);
+
+            admin.ChangeSatisfaction(-6);
+
+            Assert.AreEqual(-6, day.SatisfactionChange(admin));
+        }
+
+        [TestMethod]
+        public void ClosingText_NoChange_IsGoodDay()
+        {
+            Assert.AreEqual(Texts.GoodDay, Period.ClosingText(0));
+        }
+
+        [TestMethod]
+        public void ClosingText_Decrease_IsBadDay()
+        {
+            Assert.AreEqual(Texts.BadDay, Period.ClosingText(-1));
+        }
 
     }
 }

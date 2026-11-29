@@ -29,5 +29,25 @@ namespace OnCall
                 }
             }
         }
+
+        public int TotalClosed()
+        {
+            int sum = 0;
+            foreach (int count in Closed)
+            {
+                sum = sum + count;
+            }
+            return sum;
+        }
+
+        public int TotalExpired()
+        {
+            int sum = 0;
+            foreach (int count in Expired)
+            {
+                sum = sum + count;
+            }
+            return sum;
+        }
     }
 }

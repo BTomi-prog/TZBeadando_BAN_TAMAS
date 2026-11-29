@@ -110,7 +110,21 @@ namespace OnCall
             }
         }
 
-        
+        public void ShowReport(string title, int closed, int expired, int change, string text)
+        {
+            Console.WriteLine();
+            Console.WriteLine("--- " + title + " ---");
+            Console.WriteLine("Lezárt jegyek: " + closed);
+            Console.WriteLine("Lejárt jegyek: " + expired);
+
+            string sign = "";
+            if (change > 0)
+            {
+                sign = "+";
+            }
+            Console.WriteLine("Elégedettség változása: " + sign + change);
+            Console.WriteLine(text);
+        }
         private string FormatTicket(Ticket t, int now)
         {
             string prio = "[" + t.PriorityName() + "]";

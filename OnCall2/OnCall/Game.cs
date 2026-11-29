@@ -8,7 +8,7 @@ namespace OnCall
     {
         public void Run()
         {
-            Console.OutputEncoding = Encoding.UTF8; 
+            Console.OutputEncoding = Encoding.UTF8; // hogy az ékezetes betűk jól jelenjenek meg
             Console.WriteLine(Texts.Title);
             Console.WriteLine();
             Console.WriteLine(Texts.Intro);
@@ -25,6 +25,10 @@ namespace OnCall
             bool quit = false;
             bool fired = false;
             bool newHour = true;   
+
+            
+            Period day = new Period(stats, admin);
+            Period week = new Period(stats, admin);
 
             while (running && time < GameTime.WeekEnd)
             {
@@ -58,13 +62,13 @@ namespace OnCall
 
                 if (choice == sorted.Count + 2)
                 {
-                   
+                    
                     quit = true;
                     running = false;
                 }
                 else if (choice == sorted.Count + 1)
                 {
-                   
+                    
                     ui.ShowMessage(Texts.CoffeeTexts[random.Next(Texts.CoffeeTexts.Length)]);
                     hourPassed = true;
                 }
@@ -141,6 +145,25 @@ namespace OnCall
 
                     time++;
                     newHour = true;
+
+                    
+                    if (running && time % GameTime.HoursPerDay == 0)
+                    {
+                        int dayChange = day.SatisfactionChange(admin);
+                        ui.ShowReport(GameTime.DayName(time - 1) + " napi riport",
+                                      day.Closed(stats), day.Expired(stats),
+                                      dayChange, Period.ClosingText(dayChange));
+                        day = new Period(stats, admin);
+
+                        
+                        if (time == GameTime.WeekEnd)
+                        {
+                            int weekChange = week.SatisfactionChange(admin);
+                            ui.ShowReport("Heti összesítés",
+                                          week.Closed(stats), week.Expired(stats),
+                                          weekChange, Period.ClosingText(weekChange));
+                        }
+                    }
                 }
             }
 
