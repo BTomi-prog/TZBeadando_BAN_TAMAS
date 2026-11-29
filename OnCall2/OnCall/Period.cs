@@ -36,7 +36,7 @@ namespace OnCall
             return admin.Satisfaction - _satisfactionAtStart;
         }
 
-        // Ha az elégedettség nőtt vagy nem változott: jó nap, ha csökkent: rossz nap
+        
         public static string ClosingText(int change)
         {
             if (change >= 0)
